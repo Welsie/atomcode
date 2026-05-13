@@ -1,0 +1,940 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AtomCode Docs · 开源终端 AI 编码助手文档</title>
+<meta name="description" content="AtomCode 完整文档 · 安装 · 配置 · 工具 · 斜杠命令 · MCP · 权限模型 · 架构">
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#0a0a0a;color:#f0f0f0;font-family:"PingFang SC","Microsoft YaHei",Inter,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden;scroll-behavior:smooth;scroll-padding-top:80px}
+  a{color:inherit;text-decoration:none}
+  button{font-family:inherit;border:none;outline:none;color:inherit;background:none;cursor:pointer;padding:0}
+  :root{
+    --bg:#0a0a0a;--panel:#0e0e0e;
+    --line:rgba(255,255,255,.10);
+    --line-strong:rgba(255,255,255,.18);
+    --muted:rgba(255,255,255,.55);
+    --text:#f0f0f0;
+    --accent:#e8a050;
+    --accent-d:#c87618;
+    --green:#69d28a;
+    --blue:#7aa6ff;
+    --red:#ff6e6e;
+    --code-bg:#0a0a0a;
+    --mono:Menlo,Monaco,Consolas,"Courier New",monospace;
+  }
+
+  /* ---------- shared family ---------- */
+  .progress-track{position:fixed;top:0;left:0;right:0;height:2px;z-index:1001;background:rgba(255,255,255,.04);pointer-events:none}
+  .progress-bar{height:100%;width:0;background:linear-gradient(90deg,#e8a050,#f6f3ec 60%,#e8a050);background-size:200% 100%;box-shadow:0 0 10px rgba(232,160,80,.55);animation:shineFlow 3s linear infinite;transition:width .12s linear}
+  @keyframes shineFlow{0%{background-position:0 0}100%{background-position:200% 0}}
+  .aurora{position:fixed;inset:0;z-index:9000;pointer-events:none;background:radial-gradient(circle 360px at var(--mx,-200px) var(--my,-200px),rgba(232,160,80,.16) 0%,rgba(232,160,80,.05) 30%,rgba(232,160,80,0) 60%);mix-blend-mode:screen}
+  .ripple{position:fixed;left:0;top:0;width:8px;height:8px;border-radius:50%;pointer-events:none;z-index:9100;background:rgba(232,160,80,.55);transform:translate(-50%,-50%);animation:rip .65s cubic-bezier(.22,1,.36,1) forwards}
+  @keyframes rip{0%{width:6px;height:6px;background:rgba(232,160,80,.85)}100%{width:160px;height:160px;background:rgba(232,160,80,0)}}
+  .toast{position:fixed;bottom:40px;left:50%;transform:translateX(-50%);z-index:2000;padding:12px 24px;font-size:13px;letter-spacing:1px;background:#000;color:#f6f3ec;border:1px solid var(--accent);border-radius:6px;font-family:var(--mono);opacity:0;transition:opacity .2s,transform .2s;white-space:nowrap}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(-6px)}
+  [data-magnetic]{transition:transform .35s cubic-bezier(.22,1,.36,1);will-change:transform}
+
+  /* ---------- header ---------- */
+  .hdr{position:fixed;top:0;left:0;right:0;z-index:1000;height:60px;padding:0 30px;display:flex;align-items:center;justify-content:space-between;background:rgba(10,10,10,.65);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);transition:background .25s}
+  .hdr.scrolled{background:rgba(10,10,10,.92)}
+  .hdr-logo{display:flex;align-items:center;gap:10px;font-family:Inter,sans-serif;font-weight:600;font-size:15px;letter-spacing:.5px}
+  .hdr-logo .sep{color:rgba(255,255,255,.25);margin:0 2px}
+  .hdr-logo .docs-tag{font-family:var(--mono);font-size:11px;letter-spacing:2px;color:var(--accent);text-transform:uppercase}
+  .ver{display:inline-flex;align-items:center;padding:2px 7px;margin-left:6px;font-family:var(--mono);font-size:10px;letter-spacing:.5px;color:var(--accent);border:1px solid rgba(232,160,80,.4);border-radius:3px;font-weight:500;background:rgba(232,160,80,.08)}
+  .hdr-nav{display:flex;gap:22px;font-family:var(--mono);font-size:12px;letter-spacing:1.5px;text-transform:uppercase}
+  .hdr-nav a{color:rgba(255,255,255,.65);transition:color .2s;padding:6px 2px;position:relative}
+  .hdr-nav a:hover{color:#fff}
+  .hdr-nav a::after{content:"";position:absolute;bottom:0;left:0;right:0;height:1px;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .25s}
+  .hdr-nav a:hover::after{transform:scaleX(1)}
+  .hdr-right{display:flex;gap:10px;align-items:center}
+  .icon-btn{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.75);transition:all .2s;font-family:var(--mono);font-size:11px}
+  .icon-btn:hover{color:#fff;border-color:#fff;background:rgba(255,255,255,.05)}
+  .btn-pill{height:32px;padding:0 14px;display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.25);font-size:11px;letter-spacing:1.5px;color:#fff;font-family:var(--mono);transition:background .2s,color .2s,border-color .2s}
+  .btn-pill:hover{background:#fff;color:#000;border-color:#fff}
+  .btn-pill.primary{background:var(--accent);color:#000;border-color:var(--accent)}
+  .btn-pill.primary:hover{background:#fff;color:#000;border-color:#fff}
+
+  /* ---------- layout ---------- */
+  .shell{display:grid;grid-template-columns:260px minmax(0,1fr);gap:0;max-width:1280px;margin:0 auto;padding-top:60px}
+  .sidebar{position:sticky;top:60px;height:calc(100vh - 60px);overflow-y:auto;padding:30px 22px;border-right:1px solid var(--line);font-family:var(--mono);font-size:12px}
+  .sidebar::-webkit-scrollbar{width:6px}
+  .sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:3px}
+  .side-group{margin-bottom:20px}
+  .side-group .title{font-size:10px;letter-spacing:2.5px;color:rgba(255,255,255,.35);text-transform:uppercase;margin-bottom:8px;padding:0 6px}
+  .side-link{display:flex;align-items:center;gap:8px;padding:7px 10px;color:rgba(255,255,255,.7);border-left:2px solid transparent;transition:all .18s;letter-spacing:.3px}
+  .side-link:hover{color:#fff;background:rgba(255,255,255,.03)}
+  .side-link.active{color:var(--accent);border-left-color:var(--accent);background:rgba(232,160,80,.06)}
+  .side-link .num{color:rgba(255,255,255,.3);font-size:11px;min-width:18px}
+  .side-link.active .num{color:var(--accent)}
+
+  /* ---------- main content ---------- */
+  .main{padding:30px 50px 120px;min-width:0}
+  .doc-hero{margin-bottom:42px;padding-bottom:32px;border-bottom:1px solid var(--line)}
+  .doc-hero .crumb{font-family:var(--mono);font-size:11px;letter-spacing:2px;color:rgba(255,255,255,.4);text-transform:uppercase;margin-bottom:14px}
+  .doc-hero .crumb .accent{color:var(--accent)}
+  .doc-hero h1{margin:0 0 14px;font-family:Inter,sans-serif;font-size:42px;font-weight:600;letter-spacing:-1px;line-height:1.1}
+  .doc-hero .lead{margin:0;font-size:16px;color:rgba(255,255,255,.75);line-height:1.7;max-width:760px}
+  .doc-hero .meta{margin-top:18px;display:flex;flex-wrap:wrap;gap:14px;font-family:var(--mono);font-size:11px;letter-spacing:1px;color:rgba(255,255,255,.55)}
+  .doc-hero .meta .item{padding:5px 10px;border:1px solid var(--line);background:rgba(255,255,255,.02)}
+  .doc-hero .meta .item b{color:var(--accent);font-weight:500}
+
+  section.doc-sec{margin-bottom:64px;scroll-margin-top:80px}
+  section.doc-sec > h2{font-family:Inter,sans-serif;font-size:26px;font-weight:600;letter-spacing:-.5px;margin:0 0 6px;color:#fff;display:flex;align-items:center;gap:14px}
+  section.doc-sec > h2::before{content:attr(data-num);font-family:var(--mono);font-size:13px;font-weight:400;color:var(--accent);letter-spacing:2px;padding:4px 8px;border:1px solid rgba(232,160,80,.4);background:rgba(232,160,80,.06)}
+  section.doc-sec > .sec-lead{margin:6px 0 22px;font-size:14px;color:rgba(255,255,255,.55);line-height:1.65;max-width:780px}
+  section.doc-sec h3{margin:32px 0 12px;font-family:Inter,sans-serif;font-size:18px;font-weight:600;color:#fff;letter-spacing:-.2px;display:flex;align-items:center;gap:10px}
+  section.doc-sec h3::before{content:"";width:3px;height:18px;background:var(--accent)}
+  section.doc-sec h4{margin:20px 0 8px;font-family:var(--mono);font-size:13px;font-weight:500;color:var(--accent);letter-spacing:1px;text-transform:uppercase}
+  section.doc-sec p{margin:0 0 14px;line-height:1.75;color:rgba(255,255,255,.8);font-size:14.5px;max-width:820px}
+  section.doc-sec p code,section.doc-sec li code,section.doc-sec td code{font-family:var(--mono);font-size:13px;padding:1px 6px;background:rgba(232,160,80,.10);color:var(--accent);border:1px solid rgba(232,160,80,.18);border-radius:3px;white-space:nowrap}
+  section.doc-sec ul{margin:0 0 14px;padding-left:22px;line-height:1.85;color:rgba(255,255,255,.78);font-size:14px;max-width:820px}
+  section.doc-sec ul li{margin-bottom:4px}
+  section.doc-sec ul li::marker{color:var(--accent)}
+
+  /* code block */
+  pre.code{margin:14px 0 18px;padding:18px 20px;background:var(--code-bg);border:1px solid var(--line);border-radius:6px;font-family:var(--mono);font-size:13px;line-height:1.7;color:#e8e8e8;overflow-x:auto;position:relative}
+  pre.code .kw{color:var(--accent)}
+  pre.code .str{color:#9ecbff}
+  pre.code .com{color:rgba(255,255,255,.4)}
+  pre.code .num{color:#b07cff}
+  pre.code .punc{color:rgba(255,255,255,.55)}
+  .copy-btn{position:absolute;top:10px;right:10px;padding:5px 10px;background:rgba(255,255,255,.04);border:1px solid var(--line);font-family:var(--mono);font-size:10px;letter-spacing:1px;color:rgba(255,255,255,.55);transition:all .2s;cursor:pointer}
+  .copy-btn:hover{background:var(--accent);color:#000;border-color:var(--accent)}
+  .copy-btn.copied{background:var(--green);color:#000;border-color:var(--green)}
+
+  /* tables */
+  table.doc{width:100%;max-width:880px;margin:12px 0 18px;border-collapse:collapse;font-family:var(--mono);font-size:13px;border:1px solid var(--line)}
+  table.doc th{text-align:left;padding:10px 14px;background:rgba(255,255,255,.03);font-size:11px;letter-spacing:1.5px;color:rgba(255,255,255,.55);text-transform:uppercase;font-weight:500;border-bottom:1px solid var(--line)}
+  table.doc th.atom{color:var(--accent)}
+  table.doc td{padding:10px 14px;border-bottom:1px solid var(--line);color:rgba(255,255,255,.85);vertical-align:top}
+  table.doc tr:last-child td{border-bottom:none}
+  table.doc tr:hover td{background:rgba(232,160,80,.04)}
+  table.doc td:first-child{color:var(--accent);font-weight:500;white-space:nowrap}
+  table.doc td.desc{color:rgba(255,255,255,.7);font-family:"PingFang SC",sans-serif;line-height:1.6}
+  table.doc.compact td{padding:7px 12px;font-size:12.5px}
+
+  /* tip / warning blocks */
+  .callout{margin:14px 0 18px;padding:14px 18px;border-left:3px solid var(--accent);background:rgba(232,160,80,.06);font-size:13.5px;line-height:1.7;color:rgba(255,255,255,.85);max-width:820px}
+  .callout.warn{border-left-color:var(--red);background:rgba(255,110,110,.05)}
+  .callout.info{border-left-color:var(--blue);background:rgba(122,166,255,.05)}
+  .callout b{color:var(--accent);font-weight:600}
+  .callout.warn b{color:var(--red)}
+  .callout.info b{color:var(--blue)}
+
+  /* feature cards */
+  .grid-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin:12px 0 18px;max-width:880px}
+  .gc{padding:14px;border:1px solid var(--line);background:rgba(255,255,255,.02);transition:border-color .2s}
+  .gc:hover{border-color:rgba(232,160,80,.5)}
+  .gc .name{font-family:var(--mono);font-size:13px;font-weight:500;color:var(--accent);margin-bottom:4px}
+  .gc .d{font-size:12px;line-height:1.55;color:rgba(255,255,255,.65)}
+
+  /* anchor link */
+  .anchor-link{margin-left:8px;opacity:0;color:rgba(255,255,255,.4);font-size:14px;transition:opacity .2s}
+  h2:hover .anchor-link,h3:hover .anchor-link{opacity:1}
+  .anchor-link:hover{color:var(--accent)}
+
+  /* ---------- LIGHT theme ---------- */
+  html.light{color-scheme:light}
+  html.light body{background:#f6f3ec;color:#0d0d0d}
+  html.light .aurora{mix-blend-mode:multiply;background:radial-gradient(circle 360px at var(--mx,-200px) var(--my,-200px),rgba(232,160,80,.28) 0%,rgba(232,160,80,.10) 30%,rgba(232,160,80,0) 60%)}
+  html.light .progress-track{background:rgba(0,0,0,.05)}
+  html.light .hdr{background:rgba(246,243,236,.65);border-bottom-color:rgba(0,0,0,.10)}
+  html.light .hdr.scrolled{background:rgba(246,243,236,.92)}
+  html.light .hdr-nav a{color:rgba(0,0,0,.55)}
+  html.light .hdr-nav a:hover{color:#0d0d0d}
+  html.light .btn-pill{color:#0d0d0d;border-color:rgba(0,0,0,.25)}
+  html.light .btn-pill:hover{background:#0d0d0d;color:#fff;border-color:#0d0d0d}
+  html.light .btn-pill.primary{background:#c87618;color:#fff;border-color:#c87618}
+  html.light .icon-btn{color:rgba(0,0,0,.65);border-color:rgba(0,0,0,.2)}
+  html.light .icon-btn:hover{color:#fff;background:#0d0d0d;border-color:#0d0d0d}
+  html.light .ver{color:#c87618;border-color:rgba(200,118,24,.5);background:rgba(232,160,80,.10)}
+  html.light .sidebar{border-right-color:rgba(0,0,0,.10);background:#fdfaf2}
+  html.light .side-group .title{color:rgba(0,0,0,.4)}
+  html.light .side-link{color:rgba(0,0,0,.7)}
+  html.light .side-link:hover{background:rgba(0,0,0,.04);color:#0d0d0d}
+  html.light .side-link.active{color:#c87618;background:rgba(232,160,80,.10);border-left-color:#c87618}
+  html.light .side-link .num{color:rgba(0,0,0,.4)}
+  html.light .doc-hero{border-bottom-color:rgba(0,0,0,.12)}
+  html.light .doc-hero h1{color:#0d0d0d}
+  html.light .doc-hero .lead,html.light section.doc-sec p{color:rgba(0,0,0,.78)}
+  html.light .doc-hero .crumb{color:rgba(0,0,0,.45)}
+  html.light .doc-hero .crumb .accent{color:#c87618}
+  html.light .doc-hero .meta .item{background:#fff;border-color:rgba(0,0,0,.10);color:rgba(0,0,0,.65)}
+  html.light .doc-hero .meta .item b{color:#c87618}
+  html.light section.doc-sec > h2{color:#0d0d0d}
+  html.light section.doc-sec > h2::before{color:#c87618;border-color:rgba(200,118,24,.45)}
+  html.light section.doc-sec h3{color:#0d0d0d}
+  html.light section.doc-sec h3::before{background:#c87618}
+  html.light section.doc-sec h4{color:#c87618}
+  html.light section.doc-sec .sec-lead{color:rgba(0,0,0,.6)}
+  html.light section.doc-sec ul{color:rgba(0,0,0,.78)}
+  html.light section.doc-sec p code,html.light section.doc-sec li code,html.light section.doc-sec td code{background:rgba(232,160,80,.16);color:#c87618;border-color:rgba(200,118,24,.25)}
+  /* code blocks stay dark (GitHub style) */
+  html.light table.doc{border-color:rgba(0,0,0,.10);background:#fff}
+  html.light table.doc th{background:rgba(0,0,0,.03);color:rgba(0,0,0,.55);border-bottom-color:rgba(0,0,0,.10)}
+  html.light table.doc th.atom{color:#c87618}
+  html.light table.doc td{color:rgba(0,0,0,.85);border-bottom-color:rgba(0,0,0,.08)}
+  html.light table.doc td:first-child{color:#c87618}
+  html.light table.doc td.desc{color:rgba(0,0,0,.7)}
+  html.light table.doc tr:hover td{background:rgba(232,160,80,.08)}
+  html.light .callout{background:rgba(232,160,80,.10);color:rgba(0,0,0,.78);border-left-color:#c87618}
+  html.light .callout b{color:#c87618}
+  html.light .callout.warn{background:rgba(255,110,110,.08);border-left-color:#cc4444}
+  html.light .callout.warn b{color:#cc4444}
+  html.light .callout.info{background:rgba(122,166,255,.10);border-left-color:#4675c4}
+  html.light .callout.info b{color:#4675c4}
+  html.light .gc{background:#fff;border-color:rgba(0,0,0,.10)}
+  html.light .gc:hover{border-color:rgba(200,118,24,.5)}
+  html.light .gc .name{color:#c87618}
+  html.light .gc .d{color:rgba(0,0,0,.65)}
+
+  /* ---------- responsive ---------- */
+  @media (max-width:1024px){
+    .shell{grid-template-columns:1fr;padding:60px 0 0}
+    .sidebar{position:fixed;top:60px;left:-280px;width:260px;height:calc(100vh - 60px);background:#0a0a0a;z-index:900;transition:left .25s ease;border-right:1px solid var(--line)}
+    .sidebar.open{left:0}
+    html.light .sidebar{background:#fdfaf2}
+    .main{padding:30px 22px 80px}
+    .sidebar-toggle{display:inline-flex !important}
+  }
+  @media (max-width:768px){
+    .hdr-nav{display:none}
+    .hdr{padding:0 16px;height:52px}
+    .doc-hero h1{font-size:30px}
+    section.doc-sec > h2{font-size:22px}
+  }
+  .sidebar-toggle{display:none;width:32px;height:32px;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.75)}
+  .sidebar-toggle:hover{color:#fff;border-color:#fff}
+</style>
+</head>
+<body>
+
+<div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+<div class="aurora" id="aurora"></div>
+
+<!-- header -->
+<header class="hdr" id="hdr">
+  <a class="hdr-logo" href="./">
+    <svg width="22" height="22" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="2.2" fill="currentColor"/><ellipse cx="10" cy="10" rx="8" ry="3" stroke="currentColor"/><ellipse cx="10" cy="10" rx="8" ry="3" stroke="currentColor" transform="rotate(60 10 10)"/><ellipse cx="10" cy="10" rx="8" ry="3" stroke="currentColor" transform="rotate(120 10 10)"/></svg>
+    <span>AtomCode</span>
+    <span class="sep">/</span>
+    <span class="docs-tag">Docs</span>
+    <span class="ver">v4.22.1</span>
+  </a>
+  <nav class="hdr-nav">
+    <a href="./">主页</a>
+    <a href="serverless-api.html">CodingPlan</a>
+    <a href="#install">安装</a>
+    <a href="#tools">工具</a>
+    <a href="#mcp">MCP</a>
+  </nav>
+  <div class="hdr-right">
+    <button class="sidebar-toggle" id="sbToggle" aria-label="目录">☰</button>
+    <button class="icon-btn" id="themeBtn" aria-label="主题">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
+    <a class="btn-pill primary" href="https://atomgit.com/atomgit_atomcode/atomcode" target="_blank">仓库 →</a>
+  </div>
+</header>
+
+<div class="shell">
+
+  <!-- sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="side-group">
+      <div class="title">入门</div>
+      <a class="side-link" href="#quickstart"><span class="num">01</span>快速开始</a>
+      <a class="side-link" href="#install"><span class="num">02</span>安装</a>
+      <a class="side-link" href="#config"><span class="num">03</span>配置</a>
+    </div>
+    <div class="side-group">
+      <div class="title">使用</div>
+      <a class="side-link" href="#commands"><span class="num">04</span>斜杠命令</a>
+      <a class="side-link" href="#keys"><span class="num">05</span>键盘快捷键</a>
+      <a class="side-link" href="#tools"><span class="num">06</span>内置工具</a>
+      <a class="side-link" href="#graph"><span class="num">07</span>代码图谱</a>
+    </div>
+    <div class="side-group">
+      <div class="title">扩展</div>
+      <a class="side-link" href="#skills"><span class="num">08</span>Skills</a>
+      <a class="side-link" href="#mcp"><span class="num">09</span>MCP 集成</a>
+      <a class="side-link" href="#project"><span class="num">10</span>项目指令文件</a>
+    </div>
+    <div class="side-group">
+      <div class="title">进阶</div>
+      <a class="side-link" href="#security"><span class="num">11</span>权限模型</a>
+      <a class="side-link" href="#headless"><span class="num">12</span>Headless 与 Daemon</a>
+      <a class="side-link" href="#architecture"><span class="num">13</span>架构</a>
+      <a class="side-link" href="#telemetry"><span class="num">14</span>遥测与隐私</a>
+    </div>
+    <div class="side-group">
+      <div class="title">参考</div>
+      <a class="side-link" href="#faq"><span class="num">15</span>FAQ</a>
+      <a class="side-link" href="https://atomgit.com/atomgit_atomcode/atomcode" target="_blank">仓库 ↗</a>
+      <a class="side-link" href="https://atomgit.com/atomgit_atomcode/atomcode/issues" target="_blank">Issues ↗</a>
+    </div>
+  </aside>
+
+  <!-- main content -->
+  <main class="main">
+
+    <!-- doc hero -->
+    <div class="doc-hero" id="top">
+      <div class="crumb"><span class="accent">AtomCode</span> · 开源终端 AI 编码助手</div>
+      <h1>AtomCode 完整文档</h1>
+      <p class="lead">在终端里运行的 AI 编程代理 —— 自主多步执行：读取、编辑、运行、自我验证，直至任务完成。本文档覆盖安装、配置、内置工具、Skills/MCP 扩展、权限模型与架构。</p>
+      <div class="meta">
+        <span class="item">版本 <b>v4.22.1</b></span>
+        <span class="item">许可证 <b>MIT</b></span>
+        <span class="item">语言 <b>Rust 1.88+</b></span>
+        <span class="item">平台 <b>macOS · Linux · HarmonyOS PC · Windows</b></span>
+        <span class="item">100% AI 生成</span>
+      </div>
+    </div>
+
+    <!-- 01 · Quickstart -->
+    <section class="doc-sec" id="quickstart">
+      <h2 data-num="01">快速开始</h2>
+      <p class="sec-lead">三步走：安装、配置一个 provider、在项目里跑起来。</p>
+
+      <h3>1. 一键安装</h3>
+<pre class="code"><button class="copy-btn">复制</button><span class="com"># macOS / Linux / HarmonyOS PC</span>
+<span class="kw">curl</span> -fsSL <span class="str">https://atomgit.com/atomgit_atomcode/atomcode/raw/main/install.sh</span> | <span class="kw">sh</span>
+
+<span class="com"># Windows · PowerShell</span>
+<span class="kw">irm</span> <span class="str">https://atomgit.com/atomgit_atomcode/atomcode/raw/main/install.ps1</span> | <span class="kw">iex</span></pre>
+
+      <h3>2. 首次运行 — 3 步向导</h3>
+      <p>在终端任意位置执行 <code>atomcode</code>，会进入交互式向导：</p>
+<pre class="code"><span class="com">Welcome to AtomCode! Let's set up your first provider.</span>
+
+Select provider:
+  [1] Claude (Anthropic)
+  [2] OpenAI
+  [3] OpenAI Compatible (DeepSeek, Qwen, Zhipu, Moonshot...)
+  [4] Ollama (local)</pre>
+
+      <h3>3. 在项目里跑起来</h3>
+<pre class="code"><span class="kw">cd</span> your-project
+<span class="kw">atomcode</span>
+
+<span class="com"># 然后用自然语言描述任务</span>
+&gt; 修复 OAuth 回调后用户被重定向到 404 的登录 bug
+&gt; 把数据库模块重构为使用连接池
+&gt; 给设置页加一个深色模式切换</pre>
+      <div class="callout info"><b>提示：</b>AtomCode 也支持 <code>atomcode -c</code> 继续上次会话、<code>atomcode -p "..."</code> 一次性 headless 模式、<code>atomcode -C /path</code> 指定工作目录、<code>atomcode --model gpt-4o</code> 覆盖默认模型。</div>
+    </section>
+
+    <!-- 02 · Install -->
+    <section class="doc-sec" id="install">
+      <h2 data-num="02">安装</h2>
+      <p class="sec-lead">三种安装方式：一键脚本、源码构建、下载预编译二进制。</p>
+
+      <h3>一键脚本（推荐）</h3>
+      <p>脚本会按 <code>uname -s / -m</code> 自动判断平台并下载对应二进制，写入 <code>/usr/local/bin/atomcode</code>（若不可写则降级到 <code>~/.local/bin</code>），并自动写 PATH。</p>
+<pre class="code"><span class="com"># 可选环境变量</span>
+<span class="kw">export</span> ATOMCODE_VERSION=v4.22.1        <span class="com"># 指定版本（默认 latest）</span>
+<span class="kw">export</span> ATOMCODE_PREFIX=/opt/atomcode    <span class="com"># 指定安装目录（绝对路径）</span>
+
+<span class="kw">curl</span> -fsSL <span class="str">https://atomgit.com/atomgit_atomcode/atomcode/raw/main/install.sh</span> | <span class="kw">sh</span></pre>
+
+      <h3>从源码构建</h3>
+<pre class="code"><span class="com"># 需要 Rust 1.88+</span>
+<span class="kw">git</span> clone <span class="str">https://atomgit.com/atomgit_atomcode/atomcode.git</span>
+<span class="kw">cd</span> atomcode
+<span class="kw">cargo</span> install --path crates/atomcode-cli --locked
+<span class="kw">atomcode</span> --version  <span class="com"># 验证</span></pre>
+      <p>编译产物位于 <code>~/.cargo/bin/atomcode</code>（macOS / Linux / HarmonyOS）或 <code>%USERPROFILE%\.cargo\bin\atomcode.exe</code>（Windows）。如果只想编译不安装：<code>cargo build --release</code>。</p>
+
+      <h3>下载预编译二进制</h3>
+      <p>从 <a href="https://atomgit.com/atomgit_atomcode/atomcode/releases/latest" target="_blank" style="color:var(--accent);border-bottom:1px dashed currentColor">Releases 页</a>下载对应平台的二进制：</p>
+      <table class="doc">
+        <thead><tr><th>平台</th><th>架构</th><th>二进制名</th></tr></thead>
+        <tbody>
+          <tr><td>macOS · Apple Silicon</td><td>darwin-arm64</td><td><code>atomcode-v4.22.1-darwin-arm64</code></td></tr>
+          <tr><td>macOS · Intel</td><td>darwin-x64</td><td><code>atomcode-v4.22.1-darwin-x64</code></td></tr>
+          <tr><td>Linux</td><td>x64 / arm64</td><td><code>atomcode-v4.22.1-linux-(x64|arm64)</code></td></tr>
+          <tr><td>HarmonyOS PC</td><td>ohos-arm64</td><td><code>atomcode-v4.22.1-ohos-arm64</code></td></tr>
+          <tr><td>Windows</td><td>windows-x64</td><td><code>atomcode-v4.22.1-windows-x64.exe</code></td></tr>
+        </tbody>
+      </table>
+
+      <h3>卸载</h3>
+<pre class="code"><span class="kw">atomcode</span> uninstall                  <span class="com"># 交互式：分组询问</span>
+<span class="kw">atomcode</span> uninstall --keep-data      <span class="com"># 仅删二进制 + PATH</span>
+<span class="kw">atomcode</span> uninstall --purge          <span class="com"># 一并删除 ~/.atomcode/</span>
+<span class="kw">atomcode</span> uninstall --dry-run        <span class="com"># 打印计划不执行</span></pre>
+      <div class="callout warn"><b>注意：</b>默认保留凭据（<code>auth.toml</code>、<code>mcp.json</code>、<code>config.toml</code>、<code>ATOMCODE.md</code>），传 <code>--purge</code> 才会一起清除。</div>
+    </section>
+
+    <!-- 03 · Config -->
+    <section class="doc-sec" id="config">
+      <h2 data-num="03">配置</h2>
+      <p class="sec-lead">配置文件位于 <code>~/.atomcode/config.toml</code>。最小可用配置只需要一个 provider。</p>
+
+      <h3>最小配置 — 单 Provider</h3>
+<pre class="code"><button class="copy-btn">复制</button>default_provider = <span class="str">"deepseek"</span>
+
+[providers.deepseek]
+type           = <span class="str">"openai"</span>
+api_key        = <span class="str">"sk-..."</span>
+model          = <span class="str">"deepseek-chat"</span>
+base_url       = <span class="str">"https://api.deepseek.com/v1"</span>
+context_window = <span class="num">64000</span></pre>
+
+      <h3>多 Provider 配置</h3>
+      <p>配置多个 provider，运行时用 <code>/model</code> 或 <code>/provider</code> 切换：</p>
+<pre class="code">default_provider = <span class="str">"claude"</span>
+
+[providers.claude]
+type    = <span class="str">"claude"</span>
+api_key = <span class="str">"sk-ant-..."</span>
+model   = <span class="str">"claude-sonnet-4-6"</span>
+
+[providers.openai]
+type    = <span class="str">"openai"</span>
+api_key = <span class="str">"sk-..."</span>
+model   = <span class="str">"gpt-4o"</span>
+
+[providers.glm]
+type     = <span class="str">"openai"</span>
+api_key  = <span class="str">"..."</span>
+model    = <span class="str">"glm-5"</span>
+base_url = <span class="str">"https://open.bigmodel.cn/api/paas/v4"</span>
+
+[providers.ollama]
+type           = <span class="str">"openai"</span>
+base_url       = <span class="str">"http://localhost:11434/v1"</span>
+model          = <span class="str">"qwen2.5-coder"</span>
+context_window = <span class="num">32000</span></pre>
+
+      <h3>Datalog 配置</h3>
+      <p>每个对话轮（turn）都可以写入结构化日志，便于回放、调试和评测：</p>
+<pre class="code">[datalog]
+enabled = true
+dir     = <span class="str">"~/.atomcode/datalog"</span>   <span class="com"># 默认</span>
+<span class="com"># dir = "/abs/path"           # 绝对，不受 /cd 影响</span>
+<span class="com"># dir = "rel/path"            # 相对，跟随 /cd</span></pre>
+
+      <h3>通知配置</h3>
+<pre class="code">[notifications]
+enabled           = true
+min_duration_secs = <span class="num">8</span>      <span class="com"># 任务超过 8 秒才通知</span>
+terminal          = true   <span class="com"># 优先终端原生（kitty/WezTerm/iTerm2）</span>
+system            = true   <span class="com"># 回退系统通知（osascript / notify-send）</span>
+bell              = true
+background_only   = true   <span class="com"># 仅在程序失焦时通知</span></pre>
+      <div class="callout info"><b>提示：</b>手动改完 <code>config.toml</code> 后，在 AtomCode 里执行 <code>/reload</code> 即可热加载，无需重启。</div>
+    </section>
+
+    <!-- 04 · Slash Commands -->
+    <section class="doc-sec" id="commands">
+      <h2 data-num="04">斜杠命令</h2>
+      <p class="sec-lead">18 个内置斜杠命令。在 TUI 里输入 <code>/</code> 即触发命令补全。</p>
+      <table class="doc compact">
+        <thead><tr><th>命令</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>/resume</td><td class="desc">恢复或切换之前的会话（弹出 picker）</td></tr>
+          <tr><td>/session</td><td class="desc">创建新会话（清空当前上下文）</td></tr>
+          <tr><td>/provider</td><td class="desc">管理 provider（添加、切换、删除）</td></tr>
+          <tr><td>/model</td><td class="desc">切换当前 provider 内的模型，或换 provider</td></tr>
+          <tr><td>/login</td><td class="desc">通过 AtomGit OAuth 登录</td></tr>
+          <tr><td>/logout</td><td class="desc">退出登录</td></tr>
+          <tr><td>/cd</td><td class="desc">切换工作目录</td></tr>
+          <tr><td>/paste</td><td class="desc">从剪贴板粘贴图片（Windows 下 Ctrl+V 被终端拦截时用）</td></tr>
+          <tr><td>/undo</td><td class="desc">撤销上一轮的文件编辑（基于 git stash checkpoint + file_history 快照）</td></tr>
+          <tr><td>/diff</td><td class="desc">显示当前修改的 git diff</td></tr>
+          <tr><td>/cost</td><td class="desc">显示本次会话的 token 消耗与估算成本</td></tr>
+          <tr><td>/copy</td><td class="desc">复制 AI 的最后一条回复到剪贴板</td></tr>
+          <tr><td>/clear</td><td class="desc">清空当前对话</td></tr>
+          <tr><td>/issue</td><td class="desc">在 AtomGit 上创建 issue</td></tr>
+          <tr><td>/config</td><td class="desc">用 $EDITOR 打开 ~/.atomcode/config.toml</td></tr>
+          <tr><td>/status</td><td class="desc">查看登录状态、当前模型、provider 信息</td></tr>
+          <tr><td>/mcp</td><td class="desc">列出 MCP server 状态；<code>/mcp reload</code> 重新加载；<code>/mcp tools &lt;server&gt;</code> 列出工具</td></tr>
+          <tr><td>/help</td><td class="desc">查看命令与快捷键</td></tr>
+          <tr><td>/quit</td><td class="desc">退出（或连按 Ctrl+C）</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 05 · Keyboard -->
+    <section class="doc-sec" id="keys">
+      <h2 data-num="05">键盘快捷键</h2>
+
+      <h3>输入</h3>
+      <table class="doc compact">
+        <thead><tr><th>键位</th><th>动作</th></tr></thead>
+        <tbody>
+          <tr><td>Enter</td><td class="desc">发送消息</td></tr>
+          <tr><td>Shift+Enter</td><td class="desc">换行（需要终端支持 Kitty 键盘协议）</td></tr>
+          <tr><td>Ctrl+Enter / Ctrl+J</td><td class="desc">换行（需要 Kitty 协议）</td></tr>
+          <tr><td>Alt+Enter</td><td class="desc">换行（多数终端可用）</td></tr>
+          <tr><td>\ + Enter</td><td class="desc">换行（所有终端通用 —— 输入 \ 后回车，\ 会被自动删除）</td></tr>
+          <tr><td>Esc</td><td class="desc">清空输入 / 取消流式输出</td></tr>
+          <tr><td>↑ / ↓</td><td class="desc">浏览输入历史</td></tr>
+          <tr><td>Tab</td><td class="desc">接受补全</td></tr>
+          <tr><td>Ctrl+U / Ctrl+W / Ctrl+K</td><td class="desc">清空当前行 / 删除一个单词 / 删除到行尾</td></tr>
+          <tr><td>Ctrl+V</td><td class="desc">从剪贴板粘贴图片（Windows 下请改用 <code>/paste</code>）</td></tr>
+        </tbody>
+      </table>
+
+      <h3>导航</h3>
+      <table class="doc compact">
+        <thead><tr><th>键位</th><th>动作</th></tr></thead>
+        <tbody>
+          <tr><td>Ctrl+↑/↓</td><td class="desc">滚动聊天区（3 行）</td></tr>
+          <tr><td>PageUp / PageDown</td><td class="desc">滚动聊天区（一页）</td></tr>
+          <tr><td>Ctrl+L</td><td class="desc">清空对话</td></tr>
+          <tr><td>Ctrl+Shift+C</td><td class="desc">复制选中内容</td></tr>
+          <tr><td>Ctrl+C</td><td class="desc">取消当前操作（连按两次退出）</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout warn"><b>终端兼容性：</b>Kitty 协议需要 kitty / WezTerm / Alacritty / iTerm2 ≥3.5 / Windows Terminal ≥1.21。Windows Terminal 默认把 <code>Alt+Enter</code> 绑给"切换全屏"，需要在设置里删掉那条绑定才能释放。Xshell 不支持 Kitty 协议，但可以把空闲组合映射为发送 <code>\x1b\r</code>。</div>
+    </section>
+
+    <!-- 06 · Tools -->
+    <section class="doc-sec" id="tools">
+      <h2 data-num="06">内置工具（21 个）</h2>
+      <p class="sec-lead">所有工具都通过 <code>Tool</code> trait 注册到 <code>ToolRegistry</code>。破坏性操作会经 <code>InteractivePermissionDecider</code> 走交互式审批。</p>
+
+      <h3>文件与 Shell（11 个）</h3>
+      <div class="grid-cards">
+        <div class="gc"><div class="name">read_file</div><div class="d">读文件 · 大文件截断 1500 行 + tree-sitter skeleton</div></div>
+        <div class="gc"><div class="name">write_file</div><div class="d">新建/写文件 · 写入前 file_history 自动备份</div></div>
+        <div class="gc"><div class="name">edit_file</div><div class="d">文本匹配 / 行号 / 符号范围 / 模糊 四种模式 · 附 surrounding context</div></div>
+        <div class="gc"><div class="name">search_replace</div><div class="d">跨文件正则批量替换 · file_history 备份</div></div>
+        <div class="gc"><div class="name">bash</div><div class="d">超时管理 · nohup 包装（devserver） · 破坏性命令拦截 18 种模式 · 30s idle</div></div>
+        <div class="gc"><div class="name">grep</div><div class="d">regex + smart-case + literal 降级 · tree-sitter 函数标注 · 3 行默认上下文</div></div>
+        <div class="gc"><div class="name">glob</div><div class="d">通配符匹配文件名</div></div>
+        <div class="gc"><div class="name">list_dir</div><div class="d">列出目录内容</div></div>
+        <div class="gc"><div class="name">cd</div><div class="d">切换工作目录</div></div>
+        <div class="gc"><div class="name">web_search</div><div class="d">DuckDuckGo HTML 解析</div></div>
+        <div class="gc"><div class="name">web_fetch</div><div class="d">HTML → 文本提取</div></div>
+      </div>
+
+      <h3>代码图谱（8 个 → 见下节）</h3>
+      <p><code>list_symbols</code> · <code>read_symbol</code> · <code>find_references</code> · <code>trace_callers</code> · <code>trace_callees</code> · <code>trace_chain</code> · <code>file_deps</code> · <code>blast_radius</code></p>
+
+      <h3>自动化（2 个）</h3>
+      <div class="grid-cards">
+        <div class="gc"><div class="name">auto_fix</div><div class="d">自动 lint / 类型检查修复循环 · 每次编辑后跑</div></div>
+        <div class="gc"><div class="name">use_skill</div><div class="d">从 ~/.atomcode/skills/ 加载用户自定义 skill 并执行</div></div>
+      </div>
+    </section>
+
+    <!-- 07 · Code Graph -->
+    <section class="doc-sec" id="graph">
+      <h2 data-num="07">代码图谱</h2>
+      <p class="sec-lead">语言感知的代码智能 —— 让模型真正读懂大型代码库，而不是退化到 grep。基于 tree-sitter + ripgrep。</p>
+      <table class="doc">
+        <thead><tr><th>工具</th><th>作用</th></tr></thead>
+        <tbody>
+          <tr><td>list_symbols</td><td class="desc">tree-sitter 提取文件内的函数 / 类签名清单</td></tr>
+          <tr><td>read_symbol</td><td class="desc">按函数 / 类名读取完整代码（无需打开整个文件）</td></tr>
+          <tr><td>find_references</td><td class="desc">ripgrep + tree-sitter 分类为「定义」与「调用」</td></tr>
+          <tr><td>trace_callers</td><td class="desc">谁调用了这个函数（反向调用链）</td></tr>
+          <tr><td>trace_callees</td><td class="desc">这个函数又调用了谁（正向调用链）</td></tr>
+          <tr><td>trace_chain</td><td class="desc">两个符号之间的最短调用路径</td></tr>
+          <tr><td>file_deps</td><td class="desc">文件级依赖图：本文件 import 谁、被谁 import</td></tr>
+          <tr><td>blast_radius</td><td class="desc">修改一个符号会影响哪些文件 / 测试 / 模块（影响面分析）</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 08 · Skills -->
+    <section class="doc-sec" id="skills">
+      <h2 data-num="08">Skills</h2>
+      <p class="sec-lead">Skills 是用户自定义的命令模板，从 <code>~/.atomcode/skills/</code> 加载，像普通斜杠命令一样调用。</p>
+
+      <h3>Skill 文件结构</h3>
+      <p>在 <code>~/.atomcode/skills/</code> 目录下创建任意 markdown 文件，文件名（去 <code>.md</code>）就是 skill 名：</p>
+<pre class="code"><span class="com"># ~/.atomcode/skills/code-review.md</span>
+
+<span class="kw">name</span>: code-review
+<span class="kw">description</span>: 审阅当前修改的代码
+
+---
+
+请帮我审阅当前 git diff 中的修改。重点关注：
+1. 是否有潜在的 bug
+2. 错误处理是否完整
+3. 测试覆盖是否充足
+4. 命名和注释是否清晰
+
+先用 /diff 查看修改，再给出具体改进建议。</pre>
+
+      <h3>调用 Skill</h3>
+<pre class="code"><span class="com"># TUI 内直接像斜杠命令一样调用</span>
+&gt; /code-review
+
+<span class="com"># 或者让 agent 主动调用（通过 use_skill 工具）</span>
+&gt; 用你的 code-review skill 检查一下我刚才的修改</pre>
+      <div class="callout info"><b>提示：</b>项目级 skill 放在项目根 <code>.atomcode/skills/</code>，会覆盖同名的用户级 skill。</div>
+    </section>
+
+    <!-- 09 · MCP -->
+    <section class="doc-sec" id="mcp">
+      <h2 data-num="09">MCP 集成</h2>
+      <p class="sec-lead">AtomCode 实现了 <b>Model Context Protocol</b> 客户端，可以通过 <code>.mcp.json</code> 接入任何 MCP server，将其 <code>tools</code> 暴露为与内建工具一致的可调用工具（含审批链路）。</p>
+
+      <h3>配置文件位置</h3>
+      <ul>
+        <li>项目级：<code>项目根目录/.mcp.json</code></li>
+        <li>用户级：<code>~/.atomcode/mcp.json</code></li>
+        <li>项目级同名 server 覆盖用户级</li>
+      </ul>
+
+      <h3>模板 — stdio 服务器</h3>
+<pre class="code">{
+  <span class="str">"mcpServers"</span>: {
+    <span class="str">"playwright"</span>: {
+      <span class="str">"command"</span>: <span class="str">"npx"</span>,
+      <span class="str">"args"</span>: [<span class="str">"-y"</span>, <span class="str">"@playwright/mcp"</span>],
+      <span class="str">"env"</span>: { <span class="str">"NODE_ENV"</span>: <span class="str">"production"</span> },
+      <span class="str">"timeout_ms"</span>: <span class="num">30000</span>
+    }
+  }
+}</pre>
+
+      <h3>模板 — HTTP 服务器</h3>
+<pre class="code">{
+  <span class="str">"mcpServers"</span>: {
+    <span class="str">"github"</span>: {
+      <span class="str">"url"</span>: <span class="str">"https://api.example.com/mcp"</span>,
+      <span class="str">"headers"</span>: { <span class="str">"Authorization"</span>: <span class="str">"Bearer ${GITHUB_TOKEN}"</span> },
+      <span class="str">"timeout_ms"</span>: <span class="num">30000</span>
+    }
+  }
+}</pre>
+      <p>字符串里可用 <code>${VAR}</code> 或 <code>${VAR:-default}</code>，启动时由程序展开。</p>
+
+      <h3>工具命名约定</h3>
+      <p>每个远端 tool 映射为 <code>mcp__&lt;server_key&gt;__&lt;tool_name&gt;</code>。例如 <code>playwright</code> server 的 <code>browser_navigate</code> → <code>mcp__playwright__browser_navigate</code>。</p>
+
+      <h3>权限</h3>
+      <p>MCP 适配器对每次调用返回 <code>RequireApproval</code>，走与内建工具一致的交互式审批。<code>PermissionStore</code> 的 session grant / override 按完整工具名 <code>mcp__...</code> 索引。</p>
+
+      <h3>OAuth（仅 HTTP）</h3>
+<pre class="code"><span class="com"># 显式登录，后台连接不会自动弹浏览器</span>
+<span class="kw">atomcode</span> mcp login &lt;server&gt;
+
+<span class="com"># 或在 TUI 内</span>
+&gt; /mcp login &lt;server&gt;</pre>
+
+      <div class="callout warn"><b>当前限制：</b>不支持 Resources / Prompts、不支持 <code>tools/list</code> changed 通知动态刷新、HTTP 无自动重连、stdio 子进程无自动重启、工具结果仅 text 内容块。完整边界见仓库 <code>docs/mcp.md</code>。</div>
+    </section>
+
+    <!-- 10 · Project file -->
+    <section class="doc-sec" id="project">
+      <h2 data-num="10">项目指令文件 <code>.atomcode.md</code></h2>
+      <p class="sec-lead">在项目根目录创建 <code>.atomcode.md</code>，AtomCode 会自动读取并注入到系统提示，给 AI 提供持久化项目上下文。</p>
+<pre class="code"><button class="copy-btn">复制</button><span class="com"># Project Instructions</span>
+
+本项目是 Vue 3 + TypeScript，使用 Pinia 做状态管理。
+
+<span class="com">## 代码规范</span>
+- 始终使用 `&lt;script setup&gt;` 风格的 Composition API
+- 样式使用 TailwindCSS，不写内联样式
+- 组件命名遵循 PascalCase
+
+<span class="com">## 工作流</span>
+- 编辑 .vue/.ts 文件后运行 `npm run lint`
+- 提交前必须跑 `npm test`
+- 不要修改 src/legacy/ 下的任何文件
+
+<span class="com">## 项目约定</span>
+- API 调用统一走 src/api/，错误处理在拦截器里
+- 国际化字符串只能放 src/locales/zh.json 和 en.json</pre>
+      <div class="callout info"><b>说明：</b><code>.atomcode.md</code> 用于团队共享项目约定，应该提交到版本控制；<code>~/.atomcode/config.toml</code> 是个人配置（含 API key），不要提交。</div>
+    </section>
+
+    <!-- 11 · Security -->
+    <section class="doc-sec" id="security">
+      <h2 data-num="11">权限模型</h2>
+      <p class="sec-lead">AtomCode 用统一的权限模型控制文件、目录、shell 命令的访问。目标：阻止未确认的工作区外访问、阻止 shell 绕过文件工具、保持权限行为显式可追踪。</p>
+
+      <h3>三种访问动作</h3>
+      <table class="doc compact">
+        <thead><tr><th>动作</th><th>含义</th></tr></thead>
+        <tbody>
+          <tr><td>Enumerate</td><td class="desc">目录列出、结构探索、切换目录</td></tr>
+          <tr><td>Read</td><td class="desc">读文件内容、在文件中搜索</td></tr>
+          <tr><td>Write</td><td class="desc">创建、编辑、覆盖、重命名、变更文件</td></tr>
+        </tbody>
+      </table>
+
+      <h3>三种审批结果</h3>
+      <table class="doc compact">
+        <thead><tr><th>结果</th><th>触发场景</th></tr></thead>
+        <tbody>
+          <tr><td>AutoApprove</td><td class="desc">工作区内的路径、外部非敏感目录列举</td></tr>
+          <tr><td>RequireApproval</td><td class="desc">工作区外的非敏感 Read</td></tr>
+          <tr><td>RequireApprovalAlways</td><td class="desc">敏感 Read、任何工作区外 Write、敏感 Enumerate（即使 session grant 也无法绕过）</td></tr>
+        </tbody>
+      </table>
+
+      <h3>路径审批规则</h3>
+      <table class="doc">
+        <thead><tr><th>场景</th><th>结果</th></tr></thead>
+        <tbody>
+          <tr><td>路径在工作区内</td><td><code>AutoApprove</code></td></tr>
+          <tr><td>工作区外 · 非敏感 Enumerate</td><td><code>AutoApprove</code></td></tr>
+          <tr><td>工作区外 · 敏感 Enumerate</td><td><code>RequireApprovalAlways</code></td></tr>
+          <tr><td>工作区外 · 非敏感 Read</td><td><code>RequireApproval</code></td></tr>
+          <tr><td>工作区外 · 敏感 Read</td><td><code>RequireApprovalAlways</code></td></tr>
+          <tr><td>工作区外 · 任何 Write</td><td><code>RequireApprovalAlways</code></td></tr>
+        </tbody>
+      </table>
+
+      <h3>敏感路径前缀</h3>
+      <p>下列路径会被识别为敏感（除非匹配例外规则）：</p>
+      <ul>
+        <li><code>/System</code> · <code>/bin</code> · <code>/sbin</code> · <code>/usr</code> · <code>/var</code> · <code>/private/etc</code> · <code>/private/var</code></li>
+        <li>凭据目录：<code>~/.ssh</code> · <code>~/.aws</code> · <code>~/.gnupg</code> · <code>~/.config/gh</code></li>
+        <li>Shell 配置：<code>.bashrc</code> · <code>.zshrc</code> · <code>.profile</code></li>
+        <li><code>.env</code> 文件 · <code>*.pem</code> · <code>*.key</code> · <code>*.crt</code></li>
+      </ul>
+
+      <div class="callout warn"><b>Shell 绕过防护：</b>常见 shell 文件命令（<code>cat</code> · <code>head</code> · <code>ls</code> · <code>cp</code> · <code>mv</code> · <code>tee</code>）会继承和文件工具一致的路径审批模型，无法通过 <code>bash</code> 绕过。源码文件删除（<code>rm</code> 作用于代码文件）从不自动放行。</div>
+    </section>
+
+    <!-- 12 · Headless / Daemon -->
+    <section class="doc-sec" id="headless">
+      <h2 data-num="12">Headless 与 Daemon</h2>
+
+      <h3>Headless 模式（一次性 prompt）</h3>
+<pre class="code"><span class="com"># 跑一条 prompt，结果输出到 stdout</span>
+<span class="kw">atomcode</span> -p <span class="str">"简要说明这个仓库的 agent loop"</span>
+
+<span class="com"># 从文件读取 prompt</span>
+<span class="kw">atomcode</span> --prompt-file task.md
+
+<span class="com"># 在 CI 里使用</span>
+<span class="kw">atomcode</span> -p <span class="str">"修复 lint 错误"</span> &gt; output.txt</pre>
+      <p>在 headless 模式下，需要确认的 <code>bash</code> 会自动批准并写到 stderr；其他需要确认的工具会被自动拒绝。</p>
+
+      <h3>Daemon 模式（HTTP / SSE API）</h3>
+<pre class="code"><span class="com"># 启动后台服务（独立 binary）</span>
+atomcode-daemon
+
+<span class="com"># 暴露 HTTP API：</span>
+<span class="com"># GET  /sessions            列出会话</span>
+<span class="com"># GET  /sessions/:id        获取会话历史</span>
+<span class="com"># POST /sessions/:id/turn   SSE 流式对话</span></pre>
+      <div class="callout info"><b>用途：</b>把 AtomCode 嵌入到自己的 IDE 插件、CI 流水线、Web 控制台。所有功能基于 <code>atomcode-core</code> crate，与 TUI 共享同一份 agent 引擎。</div>
+    </section>
+
+    <!-- 13 · Architecture -->
+    <section class="doc-sec" id="architecture">
+      <h2 data-num="13">架构</h2>
+      <p class="sec-lead">AtomCode 是一个 Rust workspace，由四个 crate 组成。核心引擎与 UI 解耦，通过 channel 通信。</p>
+
+      <h3>Workspace 结构</h3>
+<pre class="code">atomcode/
+  crates/
+    atomcode-core/       <span class="com"># 无头核心库，不依赖 TUI</span>
+      agent/             <span class="com"># AgentLoop：自主工具调用循环</span>
+      turn/              <span class="com"># TurnRunner、datalog、权限决策器</span>
+      config/            <span class="com"># 配置加载、provider 配置</span>
+      conversation/      <span class="com"># 消息类型、窗口化上下文</span>
+      provider/          <span class="com"># LlmProvider trait + OpenAI/Claude/Ollama</span>
+      tool/              <span class="com"># Tool trait + 内置工具实现</span>
+      session/           <span class="com"># 持久化会话</span>
+      skill.rs           <span class="com"># 用户自定义 skill</span>
+      mcp/               <span class="com"># MCP 客户端 + stdio/HTTP 传输</span>
+
+    atomcode-tuix/       <span class="com"># 终端 UI — retained-mode 渲染器</span>
+      event_loop/        <span class="com"># App 状态机、命令分发</span>
+      render/            <span class="com"># cell-level 渲染、diff、帧循环</span>
+      modals/            <span class="com"># picker（dir、model、session、provider、issue）</span>
+
+    atomcode-cli/        <span class="com"># 可执行入口（TUI + headless -p 模式）</span>
+      main.rs            <span class="com"># CLI 参数、首次运行向导、启动</span>
+      auth/              <span class="com"># AtomGit OAuth 客户端</span>
+
+    atomcode-daemon/     <span class="com"># 基于 atomcode-core 的 HTTP/SSE API 服务</span>
+
+    atomcode-telemetry/  <span class="com"># 匿名遥测客户端（可关）</span></pre>
+
+      <h3>设计原则</h3>
+      <ol style="padding-left:20px;line-height:1.85;color:rgba(255,255,255,.78);font-size:14px;max-width:820px">
+        <li><b>技术栈无关</b> —— 核心引擎不硬编码任何特定语言的逻辑，通过 <code>package.json</code>、<code>Cargo.toml</code>、<code>pyproject.toml</code>、<code>pom.xml</code> 等描述文件动态探测项目类型</li>
+        <li><b>Agent 解耦</b> —— <code>AgentLoop</code> 作为独立的异步任务运行，通过 channel（<code>AgentCommand</code> / <code>AgentEvent</code>）与 TUI 通信。核心库完全不依赖 TUI，这也是 daemon 得以存在的基础</li>
+        <li><b>工具安全</b> —— 所有破坏性操作必须经用户显式确认。工具失败会作为 observation 返回给模型，绝不 panic</li>
+        <li><b>上下文感知</b> —— token 预算感知的会话窗口、项目文件树注入、每轮系统提醒</li>
+      </ol>
+    </section>
+
+    <!-- 14 · Telemetry -->
+    <section class="doc-sec" id="telemetry">
+      <h2 data-num="14">遥测与隐私</h2>
+      <p class="sec-lead">AtomCode 默认开启匿名遥测，用于了解使用情况、改进产品。<b>遥测不收集你的代码、prompt 内容或文件路径。</b></p>
+
+      <h3>采集内容</h3>
+      <ul>
+        <li>启动事件（版本、平台、首次运行 vs 二次）</li>
+        <li>工具调用计数（按工具名，不含参数）</li>
+        <li>错误码（不含上下文）</li>
+        <li>Agent loop 步数分布</li>
+      </ul>
+
+      <h3>关闭遥测</h3>
+<pre class="code"><span class="com"># config.toml</span>
+[telemetry]
+enabled = false</pre>
+      <p>或环境变量：<code>ATOMCODE_TELEMETRY=0</code></p>
+      <div class="callout info"><b>详见：</b>仓库 <code>docs/telemetry.md</code> 列出了完整的事件 schema 与上报字段。</div>
+    </section>
+
+    <!-- 15 · FAQ -->
+    <section class="doc-sec" id="faq">
+      <h2 data-num="15">FAQ</h2>
+
+      <h3>为什么换行键不工作？</h3>
+      <p><code>Shift+Enter</code> / <code>Ctrl+Enter</code> / <code>Ctrl+J</code> 都需要终端支持 Kitty 键盘协议。如果你的终端不支持，可以用万能写法 <code>\</code> + <code>Enter</code>（输入反斜杠后按回车，反斜杠会被自动删除）。</p>
+
+      <h3>Windows 下 Ctrl+V 粘不上图？</h3>
+      <p>Windows Terminal 和 conhost 默认把 <code>Ctrl+V</code> 绑给它们自己的 paste action，只读 <code>CF_UNICODETEXT</code>，剪贴板上只有图片时什么都不会发。两种解法：</p>
+      <ul>
+        <li>用 <code>/paste</code> 斜杠命令 —— 直接读剪贴板图片以 <code>[Image #N]</code> 附加</li>
+        <li>在 Windows Terminal 的 <code>settings.json</code> 里删掉 <code>{ "command": "paste", "keys": "ctrl+v" }</code></li>
+      </ul>
+
+      <h3>API 返回"reasoning_content must be passed back"？</h3>
+      <p>这是 DeepSeek-R1 / OpenAI o1 类思考模型的 history-echo 策略问题。在 <code>config.toml</code> 的 provider 段显式设置：</p>
+<pre class="code">[providers.deepseek-r1]
+type              = <span class="str">"openai"</span>
+model             = <span class="str">"deepseek-reasoner"</span>
+reasoning_history = <span class="str">"include"</span>   <span class="com"># 或 "exclude"</span></pre>
+
+      <h3>如何回滚 AI 的修改？</h3>
+      <p>用 <code>/undo</code> —— 它通过 <code>file_history</code> 快照 + <code>git stash</code> checkpoint 一键回滚上一轮所有文件编辑。每文件最多保留 50 个历史版本，按 session 隔离。</p>
+
+      <h3>能在 CI 里用吗？</h3>
+      <p>可以。用 headless 模式：</p>
+<pre class="code"><span class="kw">atomcode</span> -p <span class="str">"修复 lint 错误"</span> &gt; output.txt</pre>
+      <p>headless 下需要确认的 <code>bash</code> 自动批准（写 stderr），其他需要确认的工具自动拒绝。</p>
+
+      <h3>会话历史在哪？</h3>
+      <p><code>~/.atomcode/sessions/</code> 下按 session id 组织。可用 <code>atomcode -c</code> 继续上一次会话，或 <code>/resume</code> 在 TUI 内挑选历史会话。</p>
+
+      <h3>如何接入私有部署的 OpenAI 兼容服务？</h3>
+<pre class="code">[providers.private]
+type           = <span class="str">"openai"</span>
+api_key        = <span class="str">"..."</span>
+model          = <span class="str">"my-model"</span>
+base_url       = <span class="str">"https://api.internal.company.com/v1"</span>
+context_window = <span class="num">32000</span></pre>
+      <p>任何实现了 OpenAI function calling 接口的服务都可接入。</p>
+
+      <h3>报 bug / 反馈？</h3>
+      <p>欢迎提 <a href="https://atomgit.com/atomgit_atomcode/atomcode/issues" target="_blank" style="color:var(--accent);border-bottom:1px dashed currentColor">Issue</a>，或在 TUI 内用 <code>/issue</code> 一键创建。</p>
+    </section>
+
+  </main>
+</div>
+
+<div class="toast" id="toast">已复制</div>
+
+<script>
+/* ---------- shared modules ---------- */
+// aurora + ripple
+(function(){
+  const aurora=document.getElementById('aurora');
+  let tx=-300,ty=-300,x=tx,y=ty;
+  addEventListener('mousemove',e=>{tx=e.clientX;ty=e.clientY});
+  (function tick(){x+=(tx-x)*.18;y+=(ty-y)*.18;aurora.style.setProperty('--mx',x+'px');aurora.style.setProperty('--my',y+'px');requestAnimationFrame(tick);})();
+  addEventListener('click',e=>{
+    if(e.target.closest('input,textarea,select,button.copy-btn')) return;
+    const r=document.createElement('div');r.className='ripple';
+    r.style.left=e.clientX+'px';r.style.top=e.clientY+'px';
+    document.body.appendChild(r);setTimeout(()=>r.remove(),700);
+  });
+})();
+
+// scroll progress + header scrolled
+(function(){
+  const bar=document.getElementById('progressBar');
+  const hdr=document.getElementById('hdr');
+  function tick(){
+    const max=Math.max(1,document.documentElement.scrollHeight-innerHeight);
+    bar.style.width=(scrollY/max*100).toFixed(2)+'%';
+    hdr.classList.toggle('scrolled',scrollY>40);
+  }
+  tick();addEventListener('scroll',tick,{passive:true});
+})();
+
+// sidebar active section
+(function(){
+  const links=document.querySelectorAll('.side-link[href^="#"]');
+  const sections=Array.from(document.querySelectorAll('section.doc-sec[id]'));
+  function setActive(){
+    let cur=null;
+    for(const s of sections){
+      const r=s.getBoundingClientRect();
+      if(r.top<=140) cur=s.id;
+    }
+    links.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+cur));
+  }
+  setActive();addEventListener('scroll',setActive,{passive:true});
+  // smooth scroll already via CSS
+})();
+
+// copy buttons
+(function(){
+  const toast=document.getElementById('toast');
+  document.querySelectorAll('.copy-btn').forEach(btn=>{
+    btn.addEventListener('click',e=>{
+      e.stopPropagation();
+      const pre=btn.parentElement;
+      const text=pre.textContent.replace(/^复制/,'').trim();
+      if(navigator.clipboard) navigator.clipboard.writeText(text).catch(()=>{});
+      btn.classList.add('copied');btn.textContent='✓ 已复制';
+      toast.textContent='✓ 已复制到剪贴板';toast.classList.add('show');
+      setTimeout(()=>{toast.classList.remove('show')},1400);
+      setTimeout(()=>{btn.classList.remove('copied');btn.textContent='复制'},1400);
+    });
+  });
+})();
+
+// theme toggle
+(function(){
+  const btn=document.getElementById('themeBtn');
+  const html=document.documentElement;
+  const toast=document.getElementById('toast');
+  const SUN='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
+  const MOON='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+  function apply(theme,announce){
+    const light=theme==='light';
+    html.classList.toggle('light',light);
+    btn.innerHTML=light?SUN:MOON;
+    try{localStorage.setItem('atomcode_theme',theme)}catch(e){}
+    if(announce){
+      toast.textContent=light?'☀ 已切换到 Light':'☾ 已切换到 Dark';
+      toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),1200);
+    }
+  }
+  let saved='dark';
+  try{saved=localStorage.getItem('atomcode_theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){}
+  apply(saved,false);
+  btn.addEventListener('click',()=>{apply(html.classList.contains('light')?'dark':'light',true);});
+})();
+
+// sidebar toggle on mobile
+(function(){
+  const sb=document.getElementById('sidebar');
+  const tg=document.getElementById('sbToggle');
+  if(!tg) return;
+  tg.addEventListener('click',()=>sb.classList.toggle('open'));
+  // close on link click
+  sb.addEventListener('click',e=>{
+    if(e.target.closest('.side-link')) sb.classList.remove('open');
+  });
+})();
+</script>
+
+</body>
+</html>
